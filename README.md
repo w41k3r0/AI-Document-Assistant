@@ -1,55 +1,78 @@
-**AI Document Assistant**
+# AI Document Assistant
 
-This is a Flask project that lets users upload PDF files and ask questions about them. It extracts the text from the PDFs, searches for relevant parts, and uses Google Gemini to generate an answer.
-
-## Features
-- Upload up to 5 PDF files.
-- Total upload request limit: 20 MiB.
-- Ask questions about one or more uploaded PDFs.
-- Show the source file and page used for an answer.
-- Use a dark, responsive interface made with Tailwind CSS.
-- Upload files and ask questions without refreshing the page.
-
-## Technologies used
-- Python and Flask
-- PyMuPDF for reading PDF text
-- Sentence Transformers (all-MiniLM-L6-v2) for local embeddings
-- FAISS for similarity search
-- Google Gemini for generating answers
-- Tailwind CSS and JavaScript for the interface
-
-## How the project works
-- The user uploads PDF files.
-- Text is extracted from each page.
-- The text is split into smaller chunks.
-- The chunks are converted into embeddings.
-- FAISS finds the chunks most related to the question.
-- The relevant chunks are sent to Gemini.
-- The answer and its sources are shown on the page.
-
-## Limitations
-- The Render deployment was not performance-tested before submission, so its exact memory usage and startup time are unknown.
-- The expected use is one or two users uploading one or two short PDFs during the interview.
-- Render's free service may sleep after inactivity.
-- Uploaded files and the FAISS index are kept in memory and are lost when the app restarts.
-- Users may need to upload their PDFs again after a restart.
-- The app does not save conversation history.
-- Scanned or image-only PDFs may not work correctly because OCR is not included.
-- The app does not currently have user accounts or rate limiting.
+Upload PDFs, ask questions about their contents, and see the source filename and page number for each cited passage. The Flask app uses local embeddings to search your documents and Google Gemini to generate answers from the retrieved text.
 
 ## Run locally
-- Clone or download this repository and open a terminal in the project folder.
-- Create and activate a virtual environment:
-   For Windows - Command 1: python -m venv | Command 2: .venv .venv\Scripts\activate
-   For macOS/Linux - Command 1: python3 -m venv .venv | Command 2: source .venv/bin/activate
-- Install the required libraries:
-    Run this command: pip install -r requirements.txt
-- Create a .env file in the project folder, beside app.py:
-    GOOGLE_API_KEY=your-gemini-api-key
-    GEMINI_MODEL=gemini-3.8-flash
-    SESSION_KEY=your-random-session-key
-    A session key can be generated with:
-    Run this command: python -c "import secrets; print(secrets.token_hex(32))"
-- Start the Flask app:
-    Run this command: python app.py
-- Open the local address shown in the terminal, usually http://127.0.0.1:5000.
+
+You’ll need Python, Git, and a [Gemini API key](https://ai.google.dev/gemini-api/docs/api-key).
+
+Clone the repository and open the project folder.
+
+```sh
+git clone https://github.com/w41k3r0/AI-Document-Assistant.git
+cd AI-Document-Assistant
+```
+
+### 1. Create a virtual environment and install dependencies
+
+**Windows (PowerShell)**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+**macOS or Linux**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+### 2. Configure the app
+
+Create a file named `.env` next to `app.py` and fill in these values.
+
+```dotenv
+GOOGLE_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-3.8-flash
+SESSION_KEY=your-generated-session-key
+```
+
+Use a [Gemini model ID](https://ai.google.dev/gemini-api/docs/models) available to your API key. To generate a session key, run the command below with `python` on Windows or `python3` on macOS or Linux, then paste the output into `SESSION_KEY`. Keep `.env` out of version control.
+
+```sh
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+### 3. Start Flask
+
+**Windows (PowerShell)**
+
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+**macOS or Linux**
+
+```bash
+.venv/bin/python app.py
+```
+
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000), upload a text-based PDF, and ask a question it can answer. Check the cited page against the original PDF.
+
+## How it works
+
+1. PyMuPDF extracts text page by page. LangChain splits the text into chunks with filename and page metadata.
+2. Sentence Transformers embeds the chunks locally using `all-MiniLM-L6-v2`, and FAISS indexes the vectors for similarity search.
+3. When you ask a question, the app sends the question and the retrieved passages, including their filename and page metadata, to Gemini. The interface shows the answer and its cited sources.
+
+The interface uses Tailwind CSS and JavaScript to upload files and submit questions without reloading the page.
+
+## Limits and deployment notes
+
+- Each upload request accepts up to five PDFs, with a 20 MiB limit for the entire request. Each question can contain up to 2,000 characters.
+- Use PDFs with selectable text. Image-only scans require OCR before upload.
+- The app removes temporary PDF files after processing. The search index lives in the Flask process’s memory. A new upload replaces the current collection, and a restart requires you to upload the PDFs again.
+- The app has no user accounts, persistent conversation history, or built-in rate limiting.
+- A free Render service can [spin down when idle](https://render.com/docs/free#spinning-down-on-idle). This project’s startup time and memory usage on Render haven’t been benchmarked.
